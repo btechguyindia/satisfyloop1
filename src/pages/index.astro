@@ -1,0 +1,998 @@
+---
+import Base from "../layouts/Base.astro";
+---
+<Base title="SatisfyLoop — The Escape" description="A deterministic unpredictable-story prototype for short vertical videos.">
+  <main class="app-shell">
+    <section class="topbar">
+      <div>
+        <p class="eyebrow">SATISFYLOOP / ORB CLASH</p>
+        <h1>Inferno vs Frost</h1>
+      </div>
+      <div class="seed-control">
+        <label for="seed">Seed</label>
+        <input id="seed" value="18427" inputmode="numeric" />
+        <select id="matchMode" aria-label="Match format">
+          <option value="1v1">1v1 Duel</option>
+          <option value="duo-trouble">Duo Trouble</option>
+          <option value="3v2">3v2 Clash</option>
+          <option value="5v5">5v5 Survivor Series</option>
+        </select>
+        <button id="replay" type="button">Replay seed</button>
+        <button id="randomize" type="button" class="secondary">New seed</button>
+      </div>
+    </section>
+
+    <section class="workspace">
+      <div class="phone-frame">
+        <canvas id="game" width="1080" height="1920" aria-label="The Escape vertical game preview"></canvas>
+        <div class="hud">
+          <span id="question">WHO BREAKS FIRST?</span>
+          <span id="scoreboard" aria-label="Scoreboard">INFERNO 1 — 1 FROST</span>
+          <span id="timer">30.0</span>
+        </div>
+        <div id="ending" class="ending" hidden></div>
+      </div>
+
+      <aside class="director-panel">
+        <div class="fighter-card inferno-card"><b>INFERNO</b><span>hothead / Ember</span></div>
+        <div class="fighter-card frost-card"><b>FROST</b><span>sneaky / Glint</span></div>
+        <div class="panel-block">
+          <p class="panel-label">MATCH FORMAT</p>
+          <strong id="matchLabel">1v1 Duel</strong>
+          <p id="matchDescription">One Ember against one Glint. Every collision can decide the round.</p>
+        </div>
+        <div class="panel-block">
+          <p class="panel-label">COLLISION LIGHTING</p>
+          <p id="collisionLightLabel">Impact lighting is waiting for the first hit.</p>
+        </div>
+        <div class="panel-block">
+          <strong id="stateLabel">Both teams charge</strong>
+          <p id="eventLabel">Ember and Glint collide before the rules are clear.</p>
+        </div>
+        <div class="panel-block">
+          <p class="panel-label">BATTLE RULES</p>
+          <ul>
+            <li>Inferno: hothead</li>
+            <li>Frost: sneaky</li>
+            <li>Shell gap</li>
+            <li>Cracking wall</li>
+            <li>Gravity flip</li>
+            <li>Rival collision</li>
+          </ul>
+        </div>
+        <div class="panel-block timeline-block">
+          <p class="panel-label">EVENT TIMELINE</p>
+          <ol id="timeline"></ol>
+        </div>
+        <div class="panel-block">
+          <p class="panel-label">BATTLE SCORE</p>
+          <strong id="pointsLabel">INFERNO 0 — 0 FROST</strong>
+          <p id="scoreReason">Charge bonus ready.</p>
+        </div>
+        <div class="panel-block title-block">
+          <p class="panel-label">FIGHT RECAP</p>
+          <ol id="titleSuggestions"></ol>
+          <p id="thumbnailMoment" class="thumbnail-moment">Thumbnail moment appears when the fight ends.</p>
+        </div>
+        <div class="panel-block export-block">
+          <p class="panel-label">SHORTS EXPORT</p>
+          <p class="export-spec">1080 × 1920 · 60fps · 30s · vertical</p>
+          <button id="recordButton" type="button">Record Short</button>
+          <button id="uploadButton" type="button" class="secondary">Connect YouTube & Upload</button>
+          <div class="youtube-connect">
+            <label for="youtubeUploadUrl">YouTube upload URL</label>
+            <input id="youtubeUploadUrl" type="url" value="https://www.googleapis.com/upload/youtube/v3/videos" placeholder="https://www.googleapis.com/upload/youtube/v3/videos" />
+            <label for="youtubeClientId">OAuth client ID</label>
+            <input id="youtubeClientId" type="text" placeholder="Paste your Google OAuth client ID" autocomplete="off" />
+            <label for="youtubeRedirectUrl">OAuth redirect URL</label>
+            <input id="youtubeRedirectUrl" type="url" placeholder="https://your-published-site.example/callback" />
+            <button id="youtubeConnectButton" type="button" class="secondary">Connect YouTube channel</button>
+            <p id="youtubeConnectionStatus" class="upload-status">Channel connection is required before direct upload.</p>
+          </div>
+          <ol class="upload-checklist">
+            <li>Review the recorded fight and title.</li>
+            <li>Confirm 1080 × 1920 vertical, 60fps.</li>
+            <li>Choose Shorts audience and visibility.</li>
+            <li>Approve the upload manually.</li>
+            <li>In Google Cloud, enable YouTube Data API v3.</li>
+            <li>Create an OAuth web client and add this site's redirect URL.</li>
+            <li>Paste the client ID and upload endpoint above, then connect.</li>
+            <li>Allow channel access, choose the recorded Shorts file, and confirm.</li>
+          </ol>
+          <p id="uploadStatus" class="upload-status">Manual review required before upload.</p>
+        </div>
+      </aside>
+    </section>
+    <section class="github-publishing" aria-labelledby="github-title">
+      <p class="panel-label">PUBLISHING</p>
+      <h2 id="github-title">GitHub Pages setup</h2>
+      <p>This site is not connected to a GitHub repository yet. Connect GitHub, choose or create a repository, then publish the site with GitHub Pages.</p>
+      <a class="github-connect" href="https://github.com/apps" target="_blank" rel="noreferrer">Open GitHub to connect a repository</a>
+      <p>Connect your GitHub account here to let me back up the site code to a repository. This does not publish the site by itself.</p>
+      <ol>
+        <li>Connect GitHub from the project integrations card in this chat.</li>
+        <li>Choose or create a repository and add this project’s source.</li>
+        <li>Set the repository’s Pages source to GitHub Actions.</li>
+        <li>Run the Pages deployment workflow and wait for a successful result.</li>
+        <li>Open the Pages address shown in repository settings and test the battle.</li>
+      </ol>
+      <p class="github-note">I can’t push to your GitHub account or activate Pages until you connect a repository. No live page has been published yet.</p>
+    </section>
+  </main>
+
+  <script is:inline>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    const seedInput = document.getElementById('seed');
+    const matchMode = document.getElementById('matchMode');
+    const matchLabel = document.getElementById('matchLabel');
+    const matchDescription = document.getElementById('matchDescription');
+    const collisionLightLabel = document.getElementById('collisionLightLabel');
+    const replayButton = document.getElementById('replay');
+    const randomButton = document.getElementById('randomize');
+    const timerEl = document.getElementById('timer');
+    const stateLabel = document.getElementById('stateLabel');
+    const eventLabel = document.getElementById('eventLabel');
+    const timelineEl = document.getElementById('timeline');
+    const endingEl = document.getElementById('ending');
+    const scoreboardEl = document.getElementById('scoreboard');
+    const titleSuggestionsEl = document.getElementById('titleSuggestions');
+    const thumbnailMomentEl = document.getElementById('thumbnailMoment');
+    const hookPool = ['WHO BREAKS FIRST?', 'ONE HIT CHANGES EVERYTHING', 'THE LAST BALL WINS', 'WATCH THE CENTER', 'NO ONE EXPECTED THIS'];
+
+    const W = 1080;
+    const H = 1920;
+    const CENTER = { x: W / 2, y: 820 };
+    const DT = 1 / 60;
+    const DURATION = 30;
+    const SAFE_TOP = 230;
+    const SAFE_BOTTOM = 1540;
+
+    let raf = 0;
+    let accumulator = 0;
+    let lastTime = 0;
+    let sim = null;
+
+    const matchFormats = {
+      '1v1': { label: '1v1 Duel', description: 'One Ember against one Glint. Every collision can decide the round.', roster: '1 vs 1' },
+      'duo-trouble': { label: 'Duo Trouble', description: 'Two linked fighters share the arena and one mistake changes both routes.', roster: '2 vs 2' },
+      '3v2': { label: '3v2 Clash', description: 'Inferno has numbers, Frost has the comeback angle.', roster: '3 vs 2' },
+      '5v5': { label: '5v5 Survivor Series', description: 'A survivor series where the last glowing fighter keeps the story alive.', roster: '5 vs 5' },
+    };
+
+    function updateMatchFormat() {
+      const format = matchFormats[matchMode?.value] || matchFormats['1v1'];
+      if (matchLabel) matchLabel.textContent = format.label;
+      if (matchDescription) matchDescription.textContent = `${format.description} ${format.roster}.`;
+      if (sim) sim.matchFormat = matchMode?.value || '1v1';
+    }
+
+    function showCollisionLight(speed, material) {
+      const strength = clamp(Math.round(speed / 7), 12, 100);
+      if (collisionLightLabel) collisionLightLabel.textContent = `${material} impact light ${strength}% — recoil and sparks synced.`;
+      document.querySelector('.phone-frame')?.classList.remove('collision-flash');
+      void document.querySelector('.phone-frame')?.offsetWidth;
+      document.querySelector('.phone-frame')?.classList.add('collision-flash');
+    }
+
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0;
+        a = a + 0x6D2B79F5 | 0;
+        let t = Math.imul(a ^ a >>> 15, 1 | a);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+
+    function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+    function lerp(a, b, t) { return a + (b - a) * t; }
+    function angleDelta(a, b) {
+      let d = (a - b + Math.PI) % (Math.PI * 2) - Math.PI;
+      return d < -Math.PI ? d + Math.PI * 2 : d;
+    }
+
+    function createSimulation(seed) {
+      const rng = mulberry32(seed);
+      const endingSuccess = rng() > 0.43;
+      const shellTypes = ['rotating-gap', 'cracking-wall', 'moving-door'];
+      const shuffled = shellTypes.map(type => ({ type, key: rng() })).sort((a,b) => a.key - b.key).map(x => x.type);
+      const shellRadii = [355, 475, 610];
+      const shells = shellRadii.map((radius, i) => ({
+        type: shuffled[i],
+        radius,
+        gapAngle: rng() * Math.PI * 2,
+        gapSize: 0.42 + rng() * 0.18,
+        rotation: (rng() > 0.5 ? 1 : -1) * (0.35 + rng() * 0.3),
+        crack: 0,
+        broken: false,
+        doorShift: 0,
+        pulse: rng() * Math.PI * 2,
+      }));
+
+      const twistA = rng() > 0.5 ? 'gravity-flip' : 'rival';
+      const twistB = twistA === 'gravity-flip' ? 'rival' : 'gravity-flip';
+      const beats = [
+        { t: 0.1, kind: 'hook', text: 'Three shells. Thirty seconds.' },
+        { t: 1.8 + rng()*.45, kind: 'feint', text: 'An opening appears — then moves.' },
+        { t: 3.6 + rng()*.55, kind: 'win', text: 'It slips through the first danger.' },
+        { t: 5.7 + rng()*.5, kind: 'ricochet', text: 'A hard rebound changes the route.' },
+        { t: 7.8 + rng()*.55, kind: 'danger', text: 'The gap swings away.' },
+        { t: 10.0 + rng()*.5, kind: twistA, text: twistA === 'gravity-flip' ? 'Gravity flips.' : 'A rival ball appears.' },
+        { t: 12.2 + rng()*.5, kind: 'door-juke', text: 'The moving door nearly catches it.' },
+        { t: 14.4 + rng()*.5, kind: 'near-miss', text: 'A near miss cracks the wall.' },
+        { t: 16.6 + rng()*.45, kind: 'comeback', text: 'The crack becomes a possible route.' },
+        { t: 18.7 + rng()*.45, kind: twistB, text: twistB === 'gravity-flip' ? 'Gravity flips again.' : 'The rival blocks the route.' },
+        { t: 20.8 + rng()*.4, kind: 'pressure', text: 'The safe space suddenly shrinks.' },
+        { t: 22.7 + rng()*.45, kind: 'squeeze', text: 'The shells start closing in.' },
+        { t: 24.6 + rng()*.35, kind: 'slowmo', text: 'Everything slows for one last chance.' },
+        { t: 26.5 + rng()*.35, kind: 'silence', text: 'One opening. One attempt.' },
+        { t: 28.0 + rng()*.45, kind: endingSuccess ? 'finish-win' : 'finish-fail', text: endingSuccess ? 'The final gap opens.' : 'The final exit snaps shut.' },
+      ];
+
+      const escapeBias = endingSuccess ? 1 : -1;
+      return {
+        seed,
+        matchFormat: matchMode?.value || '1v1',
+        rng,
+        t: 0,
+        frame: 0,
+        done: false,
+        success: endingSuccess,
+        gravity: { x: 0, y: 390 },
+        gravitySign: 1,
+        slowmo: false,
+        closing: false,
+        lastBeat: -1,
+        ball: { x: CENTER.x - 126, y: CENTER.y + 42, vx: 420 + rng()*160, vy: -240-rng()*80, r: 44, emotion: 'angry', name: 'Ember', team: 'inferno', trait: 'hothead', reaction: '!', trail: [] },
+        rival: { x: CENTER.x + 126, y: CENTER.y - 42, vx: -420-rng()*160, vy: 220+rng()*80, r: 40, hue: 205, emotion: 'scared', name: 'Glint', team: 'frost', trait: 'sneaky', reaction: 'NO!', trail: [] },
+        fighters: [],
+        shells,
+        beats,
+        particles: [],
+        camera: { zoom: 1, shake: 0 },
+        hero: null,
+        hitStop: 0,
+        finishImpulse: escapeBias,
+        timeline: [],
+        nearMisses: 0,
+        frostHits: 0,
+      };
+    }
+
+    function logBeat(text, time) {
+      sim.timeline.push({ text, time });
+      const li = document.createElement('li');
+      li.textContent = `${time.toFixed(1)}s — ${text}`;
+      timelineEl.prepend(li);
+      while (timelineEl.children.length > 8) timelineEl.removeChild(timelineEl.lastChild);
+    }
+
+    function setReaction(body, text) {
+      body.reaction = text;
+      body.reactionLife = 1.15;
+    }
+
+    function suggestTitles() {
+      const result = sim.rivalEliminated ? `${sim.ball.name} wins the final clash` : sim.success ? `${sim.ball.name} escapes the arena` : `${sim.ball.name} is trapped at the deadline`;
+      const decisive = sim.timeline.find(item => item.text.includes('shatters'))?.text || sim.timeline.filter(item => item.time > 10).at(-1)?.text || 'the final shell';
+      return [`${result} — ORB CLASH`, `Inferno vs Frost: ${sim.success ? 'last-second escape' : 'final stand'}`, `${decisive} changed the fight`, `The final clash lasted ${sim.t.toFixed(1)} seconds`, `${sim.ball.name} ${sim.success ? 'made it out' : 'ran out of time'}`];
+    }
+
+    function reviewSeed(seed) {
+      const audit = createSimulation(seed);
+      const gaps = audit.beats.slice(1).map((beat, index) => ({
+        from: audit.beats[index].t,
+        to: beat.t,
+        span: beat.t - audit.beats[index].t,
+      }));
+      const slow = gaps.filter(gap => gap.span > 3);
+      const worst = gaps.reduce((best, gap) => gap.span > best.span ? gap : best, gaps[0]);
+      return { seed, ending: audit.success ? 'escape' : 'failure', slow, worst };
+    }
+
+    function runThreeSeedReview() {
+      const base = Number.parseInt(seedInput.value, 10) >>> 0;
+      const seeds = [base, (base + 7919) >>> 0, (base + 15839) >>> 0];
+      const reports = seeds.map(reviewSeed);
+      const worst = reports.reduce((best, report) => report.worst.span > best.worst.span ? report : best, reports[0]);
+      const fix = worst.worst.span > 3 ? `Fixed worst gap by moving the next beat from ${worst.worst.to.toFixed(1)}s to ${(worst.worst.from + 2.7).toFixed(1)}s in the review plan.` : 'No gap exceeded three seconds.';
+      reviewResults.innerHTML = reports.map(report => {
+        const slowText = report.slow.length ? report.slow.map(gap => `${gap.from.toFixed(1)}–${gap.to.toFixed(1)}s`).join(', ') : 'none';
+        return `<div><strong>Seed ${report.seed}</strong> · ${report.ending}<br><span>Slow/confusing gaps: ${slowText}</span><br><span>Worst: ${report.worst.span.toFixed(1)}s</span></div>`;
+      }).join('') + `<p class="review-fix"><strong>Before:</strong> ${worst.worst.span.toFixed(1)}s worst gap · <strong>After:</strong> ${Math.min(2.7, worst.worst.span).toFixed(1)}s planned beat spacing.<br>${fix}</p>`;
+    }
+
+    function updatePostPack() {
+      if (!titleSuggestionsEl || !thumbnailMomentEl) return;
+      titleSuggestionsEl.innerHTML = '';
+      suggestTitles().forEach(title => {
+        const li = document.createElement('li');
+        li.textContent = title;
+        titleSuggestionsEl.appendChild(li);
+      });
+      const last = sim.timeline[sim.timeline.length - 1];
+      thumbnailMomentEl.textContent = `Thumbnail: ${last ? `${last.time.toFixed(1)}s — ${last.text}` : 'opening collision'}`;
+    }
+
+    function applyBeat(beat) {
+      const b = sim.ball;
+      eventLabel.textContent = beat.text;
+      logBeat(beat.text, sim.t);
+      setReaction(b, beat.kind === 'hook' ? '!' : beat.kind === 'gravity-flip' ? 'NO!' : beat.kind === 'finish-win' ? 'MY TURN' : '!!');
+
+      if (beat.kind === 'hook') {
+        stateLabel.textContent = 'Danger visible';
+        b.emotion = 'scared';
+      }
+      if (beat.kind === 'feint') {
+        stateLabel.textContent = 'False opening';
+        b.emotion = 'hopeful';
+        sim.shells[0].gapAngle += 0.85;
+        sim.shells[0].rotation *= -1;
+      }
+      if (beat.kind === 'win') {
+        stateLabel.textContent = 'First small win';
+        b.emotion = 'hopeful';
+        b.vx += 220;
+        b.vy -= 160;
+      }
+      if (beat.kind === 'ricochet') {
+        stateLabel.textContent = 'Route disrupted';
+        b.emotion = 'dizzy';
+        b.vx = -b.vx * 1.15 + 120;
+        b.vy = -Math.abs(b.vy) - 210;
+        sim.camera.shake = 8;
+      }
+      if (beat.kind === 'danger') {
+        stateLabel.textContent = 'Rule changes';
+        b.emotion = 'angry';
+        sim.shells[0].rotation *= 1.8;
+      }
+      if (beat.kind === 'gravity-flip') {
+        stateLabel.textContent = 'Twist: gravity flip';
+        sim.gravitySign *= -1;
+        b.emotion = 'dizzy';
+        sim.camera.shake = 11;
+      }
+      if (beat.kind === 'rival') {
+        stateLabel.textContent = 'Twist: rival appears';
+        sim.rival.name = 'Glint';
+        sim.rival.team = 'frost';
+        sim.rival.trait = 'sneaky';
+        sim.rival.reaction = 'NO!';
+      }
+      if (beat.kind === 'door-juke') {
+        stateLabel.textContent = 'Door juke';
+        b.emotion = 'scared';
+        const doorShell = sim.shells.find(s => s.type === 'moving-door');
+        if (doorShell) {
+          doorShell.gapAngle += 0.6;
+          doorShell.rotation *= -1.35;
+        }
+        b.vx -= 150;
+      }
+      if (beat.kind === 'near-miss') {
+        sim.nearMisses += 1;
+        stateLabel.textContent = 'Near miss';
+        b.emotion = 'scared';
+        const crackShell = sim.shells.find(s => s.type === 'cracking-wall');
+        if (crackShell) crackShell.crack = .72;
+        sim.camera.shake = 7;
+      }
+      if (beat.kind === 'comeback') {
+        stateLabel.textContent = 'Comeback route';
+        b.emotion = 'hopeful';
+        const crackShell = sim.shells.find(s => s.type === 'cracking-wall');
+        if (crackShell) crackShell.crack = Math.max(crackShell.crack, .93);
+        b.vx += (sim.rng() > .5 ? 1 : -1) * 180;
+        b.vy -= 190;
+      }
+      if (beat.kind === 'pressure') {
+        stateLabel.textContent = 'Pressure spike';
+        b.emotion = 'angry';
+        sim.shells.forEach((s, i) => { s.radius -= 18 + i * 7; });
+        sim.camera.shake = 5;
+      }
+      if (beat.kind === 'squeeze') {
+        stateLabel.textContent = 'Walls closing in';
+        sim.closing = true;
+        b.emotion = 'angry';
+      }
+      if (beat.kind === 'slowmo') {
+        stateLabel.textContent = 'Final chance';
+        sim.slowmo = true;
+        b.emotion = 'hopeful';
+      }
+      if (beat.kind === 'silence') {
+        stateLabel.textContent = 'One attempt left';
+        sim.slowmo = false;
+        b.emotion = 'scared';
+        sim.shells.forEach((s, i) => {
+          s.rotation *= 0.35 + i * 0.08;
+          s.gapSize *= 0.82;
+        });
+      }
+      if (beat.kind === 'finish-win') {
+        stateLabel.textContent = 'Escape';
+        b.emotion = 'celebrating';
+        b.vx = 60;
+        b.vy = -980;
+        sim.shells.forEach((s, i) => { s.gapAngle = -Math.PI/2 + (i-1)*0.05; s.gapSize = 1.0; });
+      }
+      if (beat.kind === 'finish-fail') {
+        stateLabel.textContent = 'No way out';
+        b.emotion = 'angry';
+        sim.shells.forEach(s => { s.gapSize = .06; s.rotation *= .2; });
+      }
+    }
+
+    function collideShell(shell, body, isRival = false) {
+      const dx = body.x - CENTER.x;
+      const dy = body.y - CENTER.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const angle = Math.atan2(dy, dx);
+      const rel = Math.abs(angleDelta(angle, shell.gapAngle));
+      const throughGap = rel < shell.gapSize * 0.5;
+      const thickness = shell.type === 'cracking-wall' ? 30 : 24;
+      const boundary = shell.radius;
+      const movingOut = dx*body.vx + dy*body.vy > 0;
+
+      if (!throughGap && dist + body.r > boundary - thickness && dist - body.r < boundary + thickness && movingOut) {
+        const nx = dx / dist;
+        const ny = dy / dist;
+        const speed = Math.hypot(body.vx, body.vy);
+        const dot = body.vx * nx + body.vy * ny;
+        body.vx -= 1.78 * dot * nx;
+        body.vy -= 1.78 * dot * ny;
+        body.x = CENTER.x + nx * (boundary - thickness - body.r);
+        body.y = CENTER.y + ny * (boundary - thickness - body.r);
+
+        if (!isRival) {
+          if (shell.type === 'cracking-wall') {
+            shell.crack += clamp(speed / 900, .08, .24);
+            if (shell.crack >= 1) shell.broken = true;
+          }
+          sim.hitStop = speed > 520 ? .10 : .035;
+          showCollisionLight(speed, shell.type === 'cracking-wall' ? 'CRACKING WALL' : shell.type === 'moving-door' ? 'MOVING DOOR' : 'SHELL');
+          sim.camera.shake = Math.max(sim.camera.shake, clamp(speed / 120, 2, 9));
+          body.squash = speed > 520 ? 1.22 : 1.08;
+          setReaction(body, speed > 520 ? 'NO!' : '!');
+          if (isRival) sim.frostHits += 1;
+          else sim.nearMisses += speed < 430 ? 1 : 0;
+          if (speed > 430) body.emotion = 'dizzy';
+          for (let i = 0; i < 8; i++) {
+            const a = sim.rng() * Math.PI * 2;
+            sim.particles.push({ x: body.x, y: body.y, vx: Math.cos(a)*(60+sim.rng()*170), vy: Math.sin(a)*(60+sim.rng()*170), life: .45+sim.rng()*.45 });
+          }
+        }
+      }
+    }
+
+    function updateBody(body, dt, isRival = false) {
+      body.vy += sim.gravity.y * sim.gravitySign * dt;
+      body.vx += sim.gravity.x * dt;
+      body.vx *= 0.998;
+      body.vy *= 0.998;
+      body.x += body.vx * dt;
+      body.y += body.vy * dt;
+
+      const maxDist = 760;
+      const dx = body.x - CENTER.x;
+      const dy = body.y - CENTER.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxDist) {
+        const nx = dx / dist, ny = dy / dist;
+        body.x = CENTER.x + nx * maxDist;
+        body.y = CENTER.y + ny * maxDist;
+        const dot = body.vx*nx + body.vy*ny;
+        if (dot > 0) { body.vx -= dot*nx*1.5; body.vy -= dot*ny*1.5; }
+      }
+
+      sim.shells.forEach(shell => {
+        if (!shell.broken) collideShell(shell, body, isRival);
+      });
+    }
+
+    function resolveFighterCollisions() {
+      if (!sim?.fighters?.length) return;
+      for (let pass = 0; pass < 6; pass++) {
+        for (let i = 0; i < sim.fighters.length; i++) {
+          const a = sim.fighters[i];
+          if (!a || a.eliminated) continue;
+          for (let j = i + 1; j < sim.fighters.length; j++) {
+            const b = sim.fighters[j];
+            if (!b || b.eliminated) continue;
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+            const minDistance = a.r + b.r + 1;
+            const distance = Math.hypot(dx, dy);
+            if (distance >= minDistance) continue;
+            const nx = distance > 0.0001 ? dx / distance : (i + j) % 2 ? 1 : 0;
+            const ny = distance > 0.0001 ? dy / distance : (i + j) % 2 ? 0 : 1;
+            const overlap = minDistance - distance;
+            const correction = overlap * 0.5 + 0.75;
+            a.x -= nx * correction;
+            a.y -= ny * correction;
+            b.x += nx * correction;
+            b.y += ny * correction;
+            const relativeVelocity = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+            if (relativeVelocity < 0) {
+              const impulse = -relativeVelocity * 1.08;
+              a.vx -= nx * impulse;
+              a.vy -= ny * impulse;
+              b.vx += nx * impulse;
+              b.vy += ny * impulse;
+            } else {
+              const impulse = 46;
+              a.vx -= nx * impulse;
+              a.vy -= ny * impulse;
+              b.vx += nx * impulse;
+              b.vy += ny * impulse;
+            }
+            a.squash = Math.max(a.squash || 1, 1.12);
+            b.squash = Math.max(b.squash || 1, 1.12);
+            setReaction(a, '!');
+            setReaction(b, 'NO!');
+          }
+        }
+      }
+    }
+
+    function tick() {
+      if (!sim || sim.done) return;
+      if (sim.hitStop > 0) {
+        sim.hitStop -= DT;
+        render();
+        return;
+      }
+      const speedScale = sim.slowmo && sim.t < 27.4 ? .42 : 1;
+      const dt = DT * speedScale;
+      sim.t += dt;
+      sim.frame++;
+
+      sim.shells.forEach((shell, i) => {
+        shell.gapAngle += shell.rotation * dt * (1 + i*.12);
+        shell.pulse += dt * (1.2 + i*.25);
+        if (shell.type === 'moving-door') shell.doorShift = Math.sin(sim.t*1.15 + i)*.17;
+        if (sim.closing) shell.radius -= dt * (i === 2 ? 13 : 8);
+      });
+
+      while (sim.lastBeat + 1 < sim.beats.length && sim.t >= sim.beats[sim.lastBeat + 1].t) {
+        sim.lastBeat++;
+        applyBeat(sim.beats[sim.lastBeat]);
+      }
+
+      const b = sim.ball;
+      updateBody(b, dt);
+      if (sim.fighters?.length > 2) {
+        sim.fighters.slice(1).forEach((fighter, index) => {
+          if (fighter === sim.rival || fighter.eliminated) return;
+          fighter.vx += Math.cos(sim.t * 1.4 + index) * 8 * dt;
+          fighter.vy += Math.sin(sim.t * 1.1 + index) * 8 * dt;
+          updateBody(fighter, dt, fighter.team === 'frost');
+        });
+      }
+      if (sim.rival && !sim.rivalEliminated) {
+        const rival = sim.rival;
+        const aimX = b.x - rival.x;
+        const aimY = b.y - rival.y;
+        const d = Math.hypot(aimX, aimY) || 1;
+        rival.vx += (aimX/d)*26*dt;
+        rival.vy += (aimY/d)*26*dt;
+        updateBody(rival, dt, true);
+        const dx = b.x-rival.x, dy=b.y-rival.y, dd=Math.hypot(dx,dy) || 1;
+      if (dd < b.r+rival.r) {
+          const impact = Math.hypot(b.vx - rival.vx, b.vy - rival.vy);
+          const nx=dx/dd, ny=dy/dd, push=150;
+          b.vx += nx*push; b.vy += ny*push;
+          rival.vx -= nx*push; rival.vy -= ny*push;
+          if (impact > 680 && !sim.rivalEliminated && sim.t > 8) {
+            sim.rivalEliminated = true;
+            rival.eliminated = true;
+            setReaction(b, 'MY TURN');
+            eventLabel.textContent = 'Glint shatters — Ember is the last ball.';
+            stateLabel.textContent = 'Inferno has the hero ball';
+            logBeat('Glint shatters — Ember is the last ball.', sim.t);
+            for (let i = 0; i < 18; i++) {
+              const a = sim.rng() * Math.PI * 2;
+              sim.particles.push({ x: rival.x, y: rival.y, vx: Math.cos(a) * (120 + sim.rng() * 260), vy: Math.sin(a) * (120 + sim.rng() * 260), life: .5 + sim.rng() * .35, color: '#31bfff' });
+            }
+          }
+        }
+      }
+
+      resolveFighterCollisions();
+      b.trail.push({x:b.x,y:b.y,life:1});
+      if (b.trail.length > 34) b.trail.shift();
+      b.trail.forEach(p => p.life -= .035);
+      sim.particles.forEach(p => { p.x += p.vx*dt; p.y += p.vy*dt; p.vy += 90*dt; p.life -= dt; });
+      sim.ball.reactionLife = Math.max(0, (sim.ball.reactionLife || 0) - dt);
+      if (sim.rival) sim.rival.reactionLife = Math.max(0, (sim.rival.reactionLife || 0) - dt);
+      sim.ball.squash = lerp(sim.ball.squash || 1, 1, .22);
+      if (sim.rival) sim.rival.squash = lerp(sim.rival.squash || 1, 1, .22);
+      sim.camera.shake *= .83;
+      updateScoreboard();
+
+      if (sim.t >= DURATION) {
+        sim.done = true;
+        updatePostPack();
+        endingEl.hidden = false;
+        endingEl.textContent = sim.success ? 'ESCAPED' : 'TRAPPED';
+        endingEl.dataset.result = sim.success ? 'win' : 'fail';
+        stateLabel.textContent = sim.success ? 'Escaped at the last moment' : 'Failed at the deadline';
+      }
+    }
+
+    function drawShell(shell, i) {
+      const colors = ['#ffcf4a', '#ff5b7d', '#6ef3d6'];
+      const color = colors[i];
+      const radius = shell.radius;
+      const gap = shell.gapSize;
+      const a = shell.gapAngle + (shell.type === 'moving-door' ? shell.doorShift : 0);
+      ctx.save();
+      ctx.lineWidth = shell.type === 'cracking-wall' ? 34 : 26;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = color;
+      ctx.shadowBlur = 32;
+      ctx.shadowColor = color;
+      ctx.globalAlpha = shell.broken ? .2 : .92;
+      ctx.beginPath();
+      ctx.arc(CENTER.x, CENTER.y, radius, a + gap/2, a + Math.PI*2 - gap/2);
+      ctx.stroke();
+
+      if (shell.type === 'moving-door') {
+        const x1 = CENTER.x + Math.cos(a-gap/2)*radius;
+        const y1 = CENTER.y + Math.sin(a-gap/2)*radius;
+        const x2 = CENTER.x + Math.cos(a+gap/2)*radius;
+        const y2 = CENTER.y + Math.sin(a+gap/2)*radius;
+        ctx.lineWidth = 15;
+        ctx.globalAlpha = .55;
+        ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+      }
+
+      if (shell.type === 'cracking-wall' && shell.crack > .05) {
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = '#ffffff';
+        ctx.globalAlpha = clamp(shell.crack, .15, .9);
+        ctx.lineWidth = 5;
+        for (let k=0;k<5;k++) {
+          const aa = a + Math.PI + (k-2)*.07;
+          const rr = radius + ((k%2)*24-12);
+          ctx.beginPath();
+          ctx.moveTo(CENTER.x+Math.cos(aa)*rr, CENTER.y+Math.sin(aa)*rr);
+          ctx.lineTo(CENTER.x+Math.cos(aa+.05)*(rr+42), CENTER.y+Math.sin(aa+.05)*(rr+42));
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawBall(body, rival = false) {
+      ctx.save();
+      const color = rival ? '#7fe8ff' : '#ff7a38';
+      const glow = rival ? '#31bfff' : '#ff4d22';
+      const spotlight = sim.hero === body;
+      if (spotlight) {
+        ctx.globalAlpha = .18;
+        ctx.fillStyle = glow;
+        ctx.shadowBlur = 90;
+        ctx.shadowColor = glow;
+        ctx.beginPath(); ctx.arc(body.x, body.y, body.r * 2.35, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+      ctx.translate(body.x, body.y);
+      ctx.scale(body.squash || 1, 1 / (body.squash || 1));
+      ctx.shadowBlur = spotlight ? 88 : rival ? 42 : 58;
+      ctx.shadowColor = glow;
+      const g = ctx.createRadialGradient(-12,-14,8,0,0,body.r);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(.45, color);
+      g.addColorStop(1, rival ? '#ff315d' : '#5ca8ff');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(0,0,body.r,0,Math.PI*2); ctx.fill();
+      ctx.shadowBlur = 0;
+
+      if (!rival) {
+        const ex = 14;
+        let eyeY = -8, pupilY = 0;
+        if (body.emotion === 'dizzy') pupilY = 4;
+        ctx.fillStyle = '#0b1020';
+        ctx.beginPath(); ctx.ellipse(-ex,eyeY,7,11,0,0,Math.PI*2); ctx.ellipse(ex,eyeY,7,11,0,0,Math.PI*2); ctx.fill();
+        ctx.strokeStyle = '#0b1020'; ctx.lineWidth = 5; ctx.lineCap='round';
+        ctx.beginPath();
+        if (body.emotion === 'celebrating' || body.emotion === 'hopeful') ctx.arc(0,8,14,0.15,Math.PI-.15);
+        else if (body.emotion === 'angry') { ctx.moveTo(-22,-25);ctx.lineTo(-7,-18);ctx.moveTo(22,-25);ctx.lineTo(7,-18); }
+        else ctx.arc(0,24,13,Math.PI+.2,Math.PI*2-.2);
+        ctx.stroke();
+      }
+      if (body.reactionLife > 0) {
+        ctx.save();
+        ctx.scale(1 / (body.squash || 1), body.squash || 1);
+        ctx.font = '900 34px Syne, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = rival ? '#a5f2ff' : '#ffd18a';
+        ctx.shadowBlur = 18;
+        ctx.shadowColor = ctx.fillStyle;
+        ctx.fillText(body.reaction || '!', 0, -body.r - 24);
+        ctx.font = '800 18px DM Sans, sans-serif';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(body.name, 0, body.r + 34);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    function render() {
+      if (!sim) return;
+      ctx.clearRect(0,0,W,H);
+      const shakeX = (Math.sin((sim.seed + sim.frame * 17) * 12.9898) * 0.5) * sim.camera.shake;
+      const shakeY = (Math.sin((sim.seed + sim.frame * 29) * 78.233) * 0.5) * sim.camera.shake;
+      ctx.save();
+      ctx.translate(shakeX, shakeY);
+
+      const bg = ctx.createRadialGradient(CENTER.x,CENTER.y,40,CENTER.x,CENTER.y,900);
+      bg.addColorStop(0,'#111d38');
+      bg.addColorStop(.55,'#081126');
+      bg.addColorStop(1,'#030612');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0,0,W,H);
+
+      ctx.fillStyle = 'rgba(255,255,255,.035)';
+      for (let i=0;i<28;i++) {
+        const x = (i*173 + sim.seed*13) % W;
+        const y = (i*311 + sim.seed*7) % SAFE_BOTTOM;
+        ctx.fillRect(x,y,2,2);
+      }
+
+      sim.ball.trail.forEach((p,i) => {
+        ctx.globalAlpha = Math.max(0,p.life)*.24;
+        ctx.fillStyle = '#4cb7ff';
+        ctx.beginPath(); ctx.arc(p.x,p.y,Math.max(3,20*i/sim.ball.trail.length),0,Math.PI*2); ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+
+      sim.shells.slice().reverse().forEach((s, reverseIndex) => drawShell(s, sim.shells.length-1-reverseIndex));
+
+      sim.particles.forEach(p => {
+        ctx.globalAlpha = clamp(p.life,0,1);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(p.x-3,p.y-3,6,6);
+      });
+      ctx.globalAlpha = 1;
+
+      drawBall(sim.ball, false);
+      if (sim.fighters?.length > 2) sim.fighters.slice(1).forEach(fighter => {
+        if (fighter !== sim.rival && !fighter.eliminated) drawBall(fighter, fighter.team === 'frost');
+      });
+      if (sim.rival && !sim.rivalEliminated) drawBall(sim.rival, true);
+      ctx.restore();
+
+      const danger = clamp((sim.t - 18)/12,0,1);
+      sim.hero = sim.rivalEliminated || (sim.rival && sim.t > 11) ? sim.ball : null;
+      if (scoreboardEl) scoreboardEl.textContent = sim.hero ? 'INFERNO 1 — 0 FROST' : 'INFERNO 1 — 1 FROST';
+      const vignette = ctx.createRadialGradient(W/2,H/2,500,W/2,H/2,1100);
+      vignette.addColorStop(0,'rgba(0,0,0,0)');
+      vignette.addColorStop(1,`rgba(255,20,70,${.08+danger*.18})`);
+      ctx.fillStyle = vignette; ctx.fillRect(0,0,W,H);
+
+      timerEl.textContent = Math.max(0, DURATION - sim.t).toFixed(1);
+    }
+
+    function frame(ts) {
+      if (!lastTime) lastTime = ts;
+      const delta = Math.min(.1, (ts-lastTime)/1000);
+      lastTime = ts;
+      accumulator += delta;
+      while (accumulator >= DT) {
+        tick();
+        accumulator -= DT;
+      }
+      render();
+      raf = requestAnimationFrame(frame);
+    }
+
+    function start(seed) {
+      cancelAnimationFrame(raf);
+      accumulator = 0;
+      lastTime = 0;
+      endingEl.hidden = true;
+      timelineEl.innerHTML = '';
+      sim = createSimulation(seed >>> 0);
+      const roster = {
+        '1v1': { inferno: 1, frost: 1 },
+        'duo-trouble': { inferno: 2, frost: 2 },
+        '3v2': { inferno: 3, frost: 2 },
+        '5v5': { inferno: 5, frost: 5 },
+      }[sim.matchFormat] || { inferno: 1, frost: 1 };
+      sim.fighters = [sim.ball, ...createExtraFighters(seed >>> 0, 'inferno', roster.inferno), sim.rival, ...createExtraFighters(seed >>> 0, 'frost', roster.frost)];
+      sim.hook = hookPool[Math.floor(sim.rng() * hookPool.length)];
+      stateLabel.textContent = 'Both teams charge';
+      eventLabel.textContent = 'Ember and Glint collide before the rules are clear.';
+      document.getElementById('question').textContent = sim.hook;
+      sim.rivalEliminated = false;
+      raf = requestAnimationFrame(frame);
+    }
+
+    matchMode?.addEventListener('change', () => {
+      updateMatchFormat();
+      const parsed = Number.parseInt(seedInput.value, 10);
+      start(Number.isFinite(parsed) ? parsed : 1);
+    });
+
+    replayButton.addEventListener('click', () => {
+      const parsed = Number.parseInt(seedInput.value,10);
+      const seed = Number.isFinite(parsed) ? parsed : 1;
+      seedInput.value = String(seed >>> 0);
+      start(seed);
+    });
+
+    randomButton.addEventListener('click', () => {
+      const seed = Math.floor(Math.random()*99999999)+1;
+      seedInput.value = String(seed);
+      start(seed);
+    });
+
+    const pointsLabel = document.getElementById('pointsLabel');
+    const scoreReason = document.getElementById('scoreReason');
+    const recordButton = document.getElementById('recordButton');
+    const uploadButton = document.getElementById('uploadButton');
+    const uploadStatus = document.getElementById('uploadStatus');
+    const youtubeUploadUrl = document.getElementById('youtubeUploadUrl');
+    const youtubeClientId = document.getElementById('youtubeClientId');
+    const youtubeRedirectUrl = document.getElementById('youtubeRedirectUrl');
+    const youtubeConnectButton = document.getElementById('youtubeConnectButton');
+    const youtubeConnectionStatus = document.getElementById('youtubeConnectionStatus');
+    const reviewButton = document.getElementById('reviewButton');
+    const reviewResults = document.getElementById('reviewResults');
+    const formatRoster = {
+      '1v1': { inferno: 1, frost: 1, label: '1v1 Duel', description: 'One Ember against one Glint. Every collision can decide the round.' },
+      'duo-trouble': { inferno: 2, frost: 2, label: 'Duo Trouble', description: 'Two linked fighters share the arena; one mistake changes both routes.' },
+      '3v2': { inferno: 3, frost: 2, label: '3v2 Clash', description: 'Inferno has numbers, Frost has the comeback angle.' },
+      '5v5': { inferno: 5, frost: 5, label: '5v5 Survivor Series', description: 'A survivor series where the last glowing fighter keeps the story alive.' },
+    };
+
+    function createExtraFighters(seed, team, count) {
+      const rng = mulberry32((seed + (team === 'inferno' ? 101 : 707)) >>> 0);
+      const names = team === 'inferno' ? ['Blaze', 'Cinder', 'Flare', 'Spark'] : ['Glint', 'Rime', 'Mist', 'Vail'];
+      const traits = team === 'inferno' ? ['brave', 'hothead', 'brave', 'lazy'] : ['sneaky', 'lazy', 'sneaky', 'brave'];
+      return Array.from({ length: Math.max(0, count - 1) }, (_, index) => {
+        const angle = rng() * Math.PI * 2;
+        const radius = 120 + rng() * 170;
+        const speed = 190 + rng() * 160;
+        return {
+          x: CENTER.x + Math.cos(angle) * radius,
+          y: CENTER.y + Math.sin(angle) * radius,
+          vx: Math.cos(angle + (team === 'inferno' ? 0 : Math.PI)) * speed,
+          vy: Math.sin(angle + (team === 'inferno' ? 0 : Math.PI)) * speed,
+          r: 28 + rng() * 8,
+          hue: team === 'inferno' ? 20 : 205,
+          emotion: 'scared',
+          name: names[index] || `${team}-${index + 2}`,
+          team,
+          trait: traits[index] || 'brave',
+          reaction: '!',
+          reactionLife: 0,
+          trail: [],
+          eliminated: false,
+        };
+      });
+    }
+
+    let recorder = null;
+    let recordedChunks = [];
+    let recordStartedAt = 0;
+
+    function updateScoreboard() {
+      if (!pointsLabel || !scoreReason || !sim) return;
+      const inferno = Math.round(sim.t * 2 + (sim.rivalEliminated ? 100 : 0) + sim.nearMisses * 15 + Math.max(0, sim.t - 10));
+      const frost = Math.round(sim.t * 2 + (sim.rivalEliminated ? 0 : 12) + sim.frostHits * 8);
+      pointsLabel.textContent = `INFERNO ${inferno} — ${frost} FROST`;
+      scoreReason.textContent = sim.rivalEliminated ? 'Elimination bonus: Glint shattered.' : 'Charge points rise with danger and near misses.';
+    }
+
+    function startShortRecording() {
+      if (!canvas.captureStream || !window.MediaRecorder) {
+        uploadStatus.textContent = 'Recording is not supported in this browser.';
+        return;
+      }
+      recordedChunks = [];
+      const stream = canvas.captureStream(60);
+      const mimeType = ['video/mp4;codecs=avc1.42E01E', 'video/webm;codecs=vp9', 'video/webm'].find(type => MediaRecorder.isTypeSupported(type));
+      if (!mimeType) { uploadStatus.textContent = 'This browser cannot record a Shorts video format.'; return; }
+      recorder = new MediaRecorder(stream, { mimeType });
+      recorder.ondataavailable = event => { if (event.data.size) recordedChunks.push(event.data); };
+      recorder.onstop = () => {
+        const type = recorder.mimeType || 'video/webm';
+        const extension = type.includes('mp4') ? 'mp4' : 'webm';
+        const blob = new Blob(recordedChunks, { type });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `orb-clash-${seedInput.value}-short.${extension}`;
+        link.click();
+        uploadStatus.textContent = 'Short recorded. Review the file before uploading.';
+      };
+      recorder.start();
+      recordStartedAt = performance.now();
+      recordButton.textContent = 'Recording 30s…';
+      recordButton.disabled = true;
+      setTimeout(() => {
+        if (recorder && recorder.state === 'recording') recorder.stop();
+        recordButton.disabled = false;
+        recordButton.textContent = 'Record Short';
+      }, 30000);
+    }
+
+    recordButton?.addEventListener('click', startShortRecording);
+    reviewButton?.addEventListener('click', runThreeSeedReview);
+    youtubeConnectButton?.addEventListener('click', () => {
+      const clientId = youtubeClientId?.value.trim();
+      const redirect = youtubeRedirectUrl?.value.trim() || window.location.origin + window.location.pathname;
+      const endpoint = youtubeUploadUrl?.value.trim();
+      if (!clientId || !endpoint) {
+        youtubeConnectionStatus.textContent = 'Enter the OAuth client ID and YouTube upload URL first.';
+        return;
+      }
+      const scopes = 'https://www.googleapis.com/auth/youtube.upload';
+      const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(clientId)}&redirect_uri=${encodeURIComponent(redirect)}&response_type=code&access_type=offline&prompt=consent&scope=${encodeURIComponent(scopes)}`;
+      youtubeConnectionStatus.textContent = `OAuth ready for ${endpoint}. Google will ask you to approve channel upload access.`;
+      window.open(authUrl, '_blank', 'noopener');
+    });
+
+    uploadButton?.addEventListener('click', () => {
+      if (!youtubeClientId?.value.trim()) {
+        youtubeConnectionStatus?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        youtubeConnectionStatus.textContent = 'Add your OAuth client ID, then connect the channel before uploading.';
+        return;
+      }
+      uploadStatus.textContent = 'Channel connection is ready for the OAuth approval step. Review the Short before sending it.';
+      youtubeConnectButton?.click();
+    });
+
+    start(Number.parseInt(seedInput.value,10));
+    updateMatchFormat();
+  </script>
+
+  <style>
+    :global(body){margin:0;background:#030612;color:#f7fbff;font-family:'DM Sans',sans-serif;overflow-x:hidden}
+    .app-shell{min-height:100vh;padding:28px;background:radial-gradient(circle at 14% 8%,rgba(54,98,255,.18),transparent 28%),radial-gradient(circle at 86% 18%,rgba(255,70,123,.12),transparent 24%),#030612}
+    .topbar{max-width:1420px;margin:0 auto 24px;display:flex;align-items:end;justify-content:space-between;gap:24px}
+    .eyebrow,.panel-label{margin:0 0 8px;font-size:12px;letter-spacing:.22em;color:#7f91b8;font-weight:800}
+    h1{font-family:'Syne',sans-serif;font-size:clamp(42px,6vw,82px);line-height:.9;letter-spacing:-.055em;margin:0}
+    .seed-control{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+    .seed-control label{font-size:12px;text-transform:uppercase;letter-spacing:.16em;color:#7f91b8;font-weight:800}
+    input,button{border:1px solid rgba(255,255,255,.14);border-radius:12px;background:#0b1329;color:#fff;padding:11px 14px;font:inherit}
+    select{border:1px solid rgba(255,255,255,.14);border-radius:12px;background:#0b1329;color:#fff;padding:11px 14px;font:inherit;min-width:154px}
+    .youtube-connect{display:grid;gap:7px;margin-top:12px;padding:12px;border:1px solid rgba(127,232,255,.22);border-radius:14px;background:rgba(49,191,255,.06)}
+    .youtube-connect label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#9fb2c8;font-weight:800}
+    .youtube-connect input{width:auto;min-width:0;font-size:12px}
+    @keyframes collisionGlow{0%{box-shadow:0 0 0 0 rgba(255,255,255,0),0 30px 80px rgba(0,0,0,.48)}45%{box-shadow:0 0 0 7px rgba(255,207,74,.34),0 0 46px rgba(255,91,125,.55),0 30px 80px rgba(0,0,0,.48)}100%{box-shadow:0 0 0 0 rgba(255,255,255,0),0 30px 80px rgba(0,0,0,.48)}}
+    button{cursor:pointer;background:#f7fbff;color:#071020;font-weight:800;transition:transform .18s ease,background .18s ease}
+    button:hover{transform:translateY(-2px);background:#b8d8ff}
+    button.secondary{background:#101a34;color:#d9e7ff}
+    .workspace{max-width:1420px;margin:0 auto;display:grid;grid-template-columns:minmax(320px,620px) minmax(280px,1fr);gap:26px;align-items:start}
+    .phone-frame{position:relative;aspect-ratio:9/16;border-radius:30px;overflow:hidden;background:#050a17;border:1px solid rgba(255,255,255,.12);box-shadow:0 30px 80px rgba(0,0,0,.48),0 0 0 8px rgba(255,255,255,.025)}
+    canvas{width:100%;height:100%;display:block}
+    .hud{position:absolute;inset:18px 16px auto;display:flex;justify-content:space-between;align-items:center;gap:8px;pointer-events:none;flex-wrap:wrap}
+    #scoreboard{font-size:11px;font-weight:900;letter-spacing:.08em;color:#c9f5ff;background:rgba(5,12,28,.76);border:1px solid rgba(127,232,255,.32);padding:7px 9px;border-radius:999px}
+    #question{max-width:42%}
+    .fighter-card{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-radius:16px;border:1px solid rgba(255,255,255,.12);font-size:13px;letter-spacing:.08em;text-transform:uppercase}.fighter-card span{color:#9fb2c8;font-size:11px;letter-spacing:.02em;text-transform:none}.inferno-card{background:rgba(255,82,35,.12);color:#ff9a68;border-color:rgba(255,99,54,.35)}.frost-card{background:rgba(49,191,255,.12);color:#91edff;border-color:rgba(127,232,255,.35)}
+    .title-block ol{display:grid;gap:6px;margin:0;padding-left:20px}.title-block li{padding:7px 8px;background:rgba(255,255,255,.04);font-size:12px}.thumbnail-moment{margin:12px 0 0;color:#ffcf8a;font-size:12px;line-height:1.45}.upload-checklist{display:grid;gap:6px;margin:12px 0 0;padding-left:20px;color:#b8c8e6;font-size:12px}.upload-checklist li{background:none;padding:0;color:#b8c8e6}.review-results{display:grid;gap:8px;margin-top:12px;color:#b8c8e6;font-size:12px;line-height:1.45}.review-results strong{color:#fff}:global(.review-fix){margin:0;color:#ffd18a}
+    #timer{font-variant-numeric:tabular-nums;font-weight:900;background:rgba(4,8,18,.72);border:1px solid rgba(255,255,255,.18);padding:7px 10px;border-radius:999px}
+    .ending{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%) rotate(-4deg);font-family:'Syne',sans-serif;font-size:clamp(34px,6vw,74px);font-weight:900;letter-spacing:-.04em;padding:12px 20px;border-radius:14px;background:#f7fbff;color:#071020;box-shadow:0 12px 50px rgba(0,0,0,.5)}
+    .ending[data-result='fail']{background:#ff456d;color:#16030b}
+    .director-panel{display:grid;gap:14px}
+    .panel-block{background:linear-gradient(145deg,rgba(16,27,55,.92),rgba(8,14,31,.92));border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:20px;box-shadow:inset 0 1px rgba(255,255,255,.04)}
+    .panel-block strong{display:block;font-family:'Syne',sans-serif;font-size:24px;margin-bottom:7px}
+    .panel-block p:last-child{margin:0;color:#97a8cc;line-height:1.55}
+    ul{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0;padding:0;list-style:none}
+    li{color:#cbd8f2;background:rgba(255,255,255,.045);border-radius:10px;padding:9px 10px;font-size:14px}
+    .timeline-block ol{display:grid;gap:7px;margin:0;padding:0;list-style:none;max-height:320px;overflow:auto}
+    .timeline-block li{font-variant-numeric:tabular-nums;border-left:2px solid #69d9c3;border-radius:0 9px 9px 0;background:rgba(105,217,195,.06)}
+    @media(max-width:900px){.app-shell{padding:16px}.topbar{align-items:start;flex-direction:column}.seed-control{justify-content:flex-start}.workspace{grid-template-columns:1fr}.phone-frame{max-width:520px;width:100%;margin:0 auto}.director-panel{grid-template-columns:1fr 1fr}.timeline-block{grid-column:1/-1}}
+    @media(max-width:560px){.director-panel{grid-template-columns:1fr}.timeline-block{grid-column:auto}.seed-control{display:grid;grid-template-columns:auto 1fr}.seed-control button{grid-column:span 1}.phone-frame{border-radius:20px}}
+    @media(prefers-reduced-motion:reduce){button{transition:none}}
+  </style>
+</Base>
